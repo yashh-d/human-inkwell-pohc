@@ -209,49 +209,62 @@ function AttachControl({
 
 function SummaryOnly({ view }: { view: SubmissionView }) {
   const s = view.summary;
-  const bandColor =
-    s.band === 'green' ? '#6ee7b7' : s.band === 'yellow' ? '#fbbf24' : s.band === 'red' ? '#f87171' : '#94a3b8';
-  const aiColor =
-    s.ai_score == null ? '#94a3b8' : s.ai_score < 30 ? '#6ee7b7' : s.ai_score <= 70 ? '#fbbf24' : '#f87171';
+  // Tones dark enough to read on white.
+  const tone = (c: 'green' | 'yellow' | 'red' | null) =>
+    c === 'green' ? '#119b62' : c === 'yellow' ? '#c47b00' : c === 'red' ? '#d93232' : '#9c9d9f';
+  const bandColor = tone(s.band ?? null);
+  const aiColor = tone(s.ai_score == null ? null : s.ai_score < 30 ? 'green' : s.ai_score <= 70 ? 'yellow' : 'red');
+  const aiText = s.ai_score != null ? `${s.ai_score}%` : aiCheckStillRunning(view.published_at) ? 'Pending' : 'n/a';
+  const when = view.published_at
+    ? new Date(view.published_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })
+    : null;
 
   return (
-    <div style={box}>
-      <h1 style={h1}>Human Ink report</h1>
-      <p style={muted}>Proof of human writing · summary view</p>
+    <div style={sumWrap}>
+      <div style={sumCard}>
+        <div style={sumEyebrow}>Human Ink</div>
+        <h1 style={sumTitle}>Proof of human writing</h1>
+        {when && <p style={sumSub}>Published {when}</p>}
 
-      <div style={heroRow}>
-        <div style={{ ...hero, borderColor: bandColor }}>
-          <div style={heroLabel}>Process Score</div>
-          <div style={{ ...heroNum, color: bandColor }}>{s.authorship_score ?? '—'}</div>
-          <div style={{ ...pill, color: bandColor, borderColor: bandColor }}>out of 100</div>
-        </div>
-        <div style={{ ...hero, borderColor: aiColor }}>
-          <div style={heroLabel}>AI probability</div>
-          <div style={{ ...heroNum, color: aiColor }}>{s.ai_score == null ? '—' : `${s.ai_score}%`}</div>
-          <div style={{ ...pill, color: aiColor, borderColor: aiColor }}>
-            {s.ai_score != null ? 'post-hoc reference' : aiCheckStillRunning(view.published_at) ? 'pending' : 'not available'}
+        <div style={sumRow}>
+          <div style={sumCell}>
+            <div style={{ ...sumNum, color: bandColor }}>{s.authorship_score ?? 'n/a'}</div>
+            <div style={sumLabel}>Process Score</div>
+          </div>
+          <div style={sumDivider} />
+          <div style={sumCell}>
+            <div style={{ ...sumNum, color: aiColor }}>{aiText}</div>
+            <div style={sumLabel}>AI probability</div>
           </div>
         </div>
-      </div>
 
-      <p style={{ ...muted, marginTop: 18 }}>
-        The detailed breakdown (revision history, typing evidence, integrity checks) is available to the
-        professor this was submitted to.
-      </p>
-      <Link to="/" style={link}>← Home</Link>
+        <p style={sumNote}>Professors can sign in to see the full writing record.</p>
+        <Link to="/login" style={sumBtn}>Professor sign in</Link>
+      </div>
+      <Link to="/" style={sumHome}>humanink.xyz</Link>
     </div>
   );
 }
 
-const box: React.CSSProperties = { maxWidth: 720, margin: '0 auto', padding: '48px 20px', color: '#e5e7eb' };
-const h1: React.CSSProperties = { fontSize: 26, fontWeight: 800, marginBottom: 6 };
-const muted: React.CSSProperties = { color: '#94a3b8', fontSize: 14, lineHeight: 1.6 };
-const link: React.CSSProperties = { color: '#818cf8', fontSize: 14, display: 'inline-block', marginTop: 16 };
-const heroRow: React.CSSProperties = { display: 'flex', gap: 14, marginTop: 22, flexWrap: 'wrap' };
-const hero: React.CSSProperties = { flex: '1 1 220px', padding: 18, border: '1px solid #2a2f3a', borderRadius: 14, background: '#12151c' };
-const heroLabel: React.CSSProperties = { fontSize: 13, color: '#cbd5e1', textTransform: 'uppercase', letterSpacing: 0.6 };
-const heroNum: React.CSSProperties = { fontSize: 44, fontWeight: 800, margin: '6px 0' };
-const pill: React.CSSProperties = { display: 'inline-block', fontSize: 12, padding: '3px 10px', borderRadius: 999, border: '1px solid' };
+const box: React.CSSProperties = { maxWidth: 520, margin: '0 auto', padding: '56px 20px', color: '#15181a', textAlign: 'center' };
+const h1: React.CSSProperties = { fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 8 };
+const muted: React.CSSProperties = { color: '#6f7174', fontSize: 14, lineHeight: 1.6 };
+const link: React.CSSProperties = { color: '#15181a', fontSize: 14, display: 'inline-block', marginTop: 16 };
+const SUM_INK = '#15181a';
+const SUM_FONT = "'Space Grotesk', 'Inter', system-ui, sans-serif";
+const sumWrap: React.CSSProperties = { maxWidth: 520, margin: '0 auto', padding: '56px 20px 40px', fontFamily: SUM_FONT, textAlign: 'center' };
+const sumCard: React.CSSProperties = { background: '#fff', border: '1px solid rgba(21,24,26,0.12)', borderRadius: 20, padding: '36px 28px 30px', boxShadow: '0 1px 2px rgba(21,24,26,0.04), 0 12px 32px rgba(21,24,26,0.06)' };
+const sumEyebrow: React.CSSProperties = { fontSize: 12, fontWeight: 600, letterSpacing: 1.4, textTransform: 'uppercase', color: '#6f7174' };
+const sumTitle: React.CSSProperties = { fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.2, color: SUM_INK, margin: '10px 0 0' };
+const sumSub: React.CSSProperties = { fontSize: 14, color: '#6f7174', margin: '8px 0 0' };
+const sumRow: React.CSSProperties = { display: 'flex', alignItems: 'stretch', margin: '30px 0 26px' };
+const sumCell: React.CSSProperties = { flex: 1, minWidth: 0 };
+const sumDivider: React.CSSProperties = { width: 1, background: 'rgba(21,24,26,0.12)' };
+const sumNum: React.CSSProperties = { fontSize: 52, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1 };
+const sumLabel: React.CSSProperties = { fontSize: 13, color: '#6f7174', marginTop: 10 };
+const sumNote: React.CSSProperties = { fontSize: 14, color: '#6f7174', lineHeight: 1.5, margin: '0 0 16px' };
+const sumBtn: React.CSSProperties = { display: 'inline-block', background: SUM_INK, color: '#fff', fontSize: 14, fontWeight: 600, padding: '11px 22px', borderRadius: 999, textDecoration: 'none' };
+const sumHome: React.CSSProperties = { display: 'inline-block', marginTop: 22, fontSize: 13, color: '#9c9d9f', textDecoration: 'none' };
 const INK = '#0b0d0e';
 const CYAN_INK = '#075985';
 const LINE = 'rgba(11, 13, 14, 0.10)';
