@@ -221,3 +221,72 @@ export async function fetchRoster(
   });
   return jsonOrThrow(res);
 }
+
+// --- Internal admin overview (/admin) ---
+
+export type AdminAssignmentStat = {
+  title: string;
+  join_code: string;
+  created_at: string;
+  submission_count: number;
+  distinct_students: number;
+  last_submission_at: string | null;
+};
+
+export type AdminOverview = {
+  generated_at: string;
+  exclude_test: boolean;
+  counts: {
+    students_published: number;
+    submissions_total: number;
+    submissions_7d: number;
+    students_with_sessions: number;
+    professors: number;
+    assignments: number;
+    unattached: number;
+    stuck: number;
+    recent_sessions_without_email: number;
+  };
+  professors: {
+    username: string | null;
+    name: string | null;
+    school: string | null;
+    submission_count: number;
+    assignments: AdminAssignmentStat[];
+  }[];
+  unattached: {
+    share_slug: string;
+    student_name: string | null;
+    student_email: string | null;
+    published_at: string | null;
+    authorship_score: number | null;
+    ai_score: number | null;
+    band: 'green' | 'yellow' | 'red' | null;
+  }[];
+  stuck: {
+    email: string;
+    doc_title: string | null;
+    keystrokes: number;
+    active_minutes: number;
+    last_activity: string;
+  }[];
+  daily: { date: string; count: number }[];
+};
+
+/** Thrown by getAdminOverview so the page can tell 401 / 403 apart. */
+export class AdminOverviewError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export async function getAdminOverview(token: string, excludeTest: boolean): Promise<AdminOverview> {
+  const res = await fetch(apiPath(`/api/admin-overview?exclude_test=${excludeTest ? '1' : '0'}`), {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new AdminOverviewError(json.error || `Request failed (${res.status})`, res.status);
+  return json;
+}

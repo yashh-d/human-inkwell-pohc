@@ -20,6 +20,7 @@ import CreatorPostPage from './pages/CreatorPostPage';
 import CreatorProfilePage from './pages/CreatorProfilePage';
 import SubmissionReportPage from './pages/SubmissionReportPage';
 import ProfessorDashboardPage from './pages/ProfessorDashboardPage';
+import AdminDashboardPage from './pages/AdminDashboardPage';
 
 /** Only mount when enabled so `/_vercel/insights/script.js` is not requested on hosts where it 404s as HTML. */
 function VercelAnalyticsGate() {
@@ -100,6 +101,9 @@ function App() {
               dashboard. */}
           <Route path="/login" element={<ProfessorDashboardPage />} />
           <Route path="/dashboard" element={<ProfessorDashboardPage />} />
+          {/* Internal usage overview. The server only answers for usernames listed
+              in ADMIN_USERNAMES; signed-out visitors are sent to /login. */}
+          <Route path="/admin" element={<AdminDashboardPage />} />
           {/* Creator surfaces are NOT behind the student onboarding/World-ID wall.
               Sign-up is Privy-only (World ID is an opt-in badge), so these render
               in the app chrome for everyone. */}
