@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
 
   const [{ data: schools }, { data: profs }, { data: asgs }] = await Promise.all([
     supabase.from('schools').select('id, name').order('name'),
-    supabase.from('profiles').select('id, name, school_id').eq('role', 'professor'),
+    supabase.from('profiles').select('id, name, school_id, username').eq('role', 'professor'),
     supabase.from('assignments').select('id, title, professor_id').order('created_at', { ascending: false }),
   ]);
 
@@ -23,8 +23,14 @@ module.exports = async (req, res) => {
   for (const a of asgs || []) {
     (asgByProf[a.professor_id] ||= []).push({ id: a.id, title: a.title });
   }
+  // Admin accounts are professor accounts so they can sign in, but they are not
+  // teachers: keep them out of the picker students submit through.
+  const admins = new Set(
+    String(process.env.ADMIN_USERNAMES || '').split(',').map((u) => u.trim().toLowerCase()).filter(Boolean),
+  );
   const profsBySchool = {};
   for (const p of profs || []) {
+    if (p.username && admins.has(String(p.username).toLowerCase())) continue;
     const key = p.school_id || 'unaffiliated';
     (profsBySchool[key] ||= []).push({
       id: p.id,
